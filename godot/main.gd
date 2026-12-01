@@ -67,15 +67,22 @@ func _ready() -> void:
 	right.tracker = &"right_hand"
 	origin.add_child(right)
 
+	# flat preview pose (used until the headset takes over, and on desktop)
+	cam.current = true
+	cam.look_at_from_position(Vector3(0, 1.6, 0), Vector3(0, 1.45, -1.5))
+	cam.fov = 72
 	var xri := XRServer.find_interface("OpenXR")
 	if xri and xri.is_initialized():
 		get_viewport().use_xr = true
 		xr_on = true
+		# face the wall: recentre on the headset as soon as the session starts
+		if xri.has_signal("session_begun"):
+			xri.session_begun.connect(_recentre)
+		get_tree().create_timer(1.0).timeout.connect(_recentre)
+		get_tree().create_timer(3.0).timeout.connect(_recentre)
+		print("Dreamt Air: XR on")
 	else:
-		# desktop preview
-		cam.current = true
-		cam.look_at_from_position(Vector3(0, 1.6, 0), Vector3(0, 1.45, -1.5))
-		cam.fov = 72
+		print("Dreamt Air: XR not available, flat preview")
 
 	_build_wall()
 	_build_list()
@@ -86,6 +93,10 @@ func _ready() -> void:
 	player.finished.connect(_on_finished)
 
 	choose(0, true)
+
+
+func _recentre() -> void:
+	XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, true)
 
 
 # ---------- the wall: the print fills the view, the film sits on top
