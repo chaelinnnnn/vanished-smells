@@ -13,7 +13,7 @@ const RAD := 1.5                  # 1.5 m away
 const WALL_H := 3.8               # 3.8 m tall
 const SEGS := 96
 const MIX_LEN := 24.6             # seconds per smell composition
-const SCREEN_H := 2.9             # film height (m): fills the view top to bottom
+const SCREEN_H := 2.4             # film height (m): fills the view top to bottom
 const SCREEN_Y := 1.5             # centre height
 const SCREEN_D := 1.3             # distance in front of the visitor
 
@@ -31,6 +31,7 @@ var wall_mat: StandardMaterial3D
 var video: VideoStreamPlayer
 var screen_mat: ShaderMaterial
 var env_res: Environment
+const NAME_W := {"1": 0.159, "2": 0.156, "3": 0.156, "4": 0.235, "5": 0.167, "6": 0.169, "7": 0.178, "8": 0.252, "9": 0.235, "10": 0.289, "11": 0.185, "12": 0.139, "13": 0.222, "14": 0.156, "15": 0.304, "16": 0.157, "17": 0.243, "18": 0.135, "19": 0.215, "20": 0.193, "21": 0.25, "22": 0.319, "23": 0.206, "24": 0.246, "25": 0.25, "26": 0.222, "27": 0.272, "28": 0.385, "29": 0.339, "30": 0.239, "31": 0.459, "32": 0.443, "33": 0.185, "34": 0.307, "35": 0.313, "36": 0.319, "37": 0.161, "38": 0.444, "39": 0.246, "40": 0.207}
 const PAPER := {"1": [238, 234, 226], "2": [214, 214, 209], "3": [214, 214, 209], "4": [214, 214, 209], "5": [214, 214, 209], "6": [214, 214, 209], "7": [214, 214, 209], "8": [238, 234, 226], "9": [214, 214, 209], "10": [214, 214, 209], "11": [214, 214, 209], "12": [214, 214, 209], "13": [239, 233, 224], "14": [214, 214, 209], "15": [214, 214, 209], "16": [214, 214, 209], "17": [224, 229, 228], "18": [224, 229, 228], "19": [239, 233, 224], "20": [224, 229, 228], "21": [224, 229, 228], "22": [214, 214, 209], "23": [214, 214, 209], "24": [214, 214, 209], "25": [214, 214, 209], "26": [214, 214, 209], "27": [214, 214, 209], "28": [224, 229, 228], "29": [224, 229, 228], "30": [224, 229, 228], "31": [224, 229, 228], "32": [224, 229, 228], "33": [224, 229, 228], "34": [224, 229, 228], "35": [224, 229, 228], "36": [224, 229, 228], "37": [224, 229, 228], "38": [224, 229, 228], "39": [214, 214, 209], "40": [214, 214, 209]}
 var player: AudioStreamPlayer
 var left: XRController3D
@@ -264,6 +265,7 @@ func choose(i: int, force := false) -> void:
 	var paper := Color8(c[0], c[1], c[2])
 	wall_mat.albedo_color = paper
 	screen_mat.set_shader_parameter("paper", paper)
+	screen_mat.set_shader_parameter("name_w", NAME_W[str(smells[cur][0])])
 	env_res.background_color = paper.darkened(0.15)
 	video.stream = load("res://films/%02d.ogv" % smells[cur][0])
 	video.play()
