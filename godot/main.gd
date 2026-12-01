@@ -13,9 +13,9 @@ const RAD := 1.5                  # 1.5 m away
 const WALL_H := 3.8               # 3.8 m tall
 const SEGS := 96
 const MIX_LEN := 24.6             # seconds per smell composition
-const SCREEN_H := 2.2             # film screen height (m)
-const SCREEN_Y := 1.45            # centre height
-const SCREEN_D := 1.4             # distance in front of the visitor
+const SCREEN_H := 2.9             # film height (m): fills the view top to bottom
+const SCREEN_Y := 1.5             # centre height
+const SCREEN_D := 1.3             # distance in front of the visitor
 
 var smells: Array = Smells.LIST
 var cur := 0
@@ -29,6 +29,7 @@ var vol := 0.0
 
 var wall_mat: StandardMaterial3D
 var video: VideoStreamPlayer
+var screen_mat: ShaderMaterial
 var env_res: Environment
 const PAPER := {"1": [238, 234, 226], "2": [214, 214, 209], "3": [214, 214, 209], "4": [214, 214, 209], "5": [214, 214, 209], "6": [214, 214, 209], "7": [214, 214, 209], "8": [238, 234, 226], "9": [214, 214, 209], "10": [214, 214, 209], "11": [214, 214, 209], "12": [214, 214, 209], "13": [239, 233, 224], "14": [214, 214, 209], "15": [214, 214, 209], "16": [214, 214, 209], "17": [224, 229, 228], "18": [224, 229, 228], "19": [239, 233, 224], "20": [224, 229, 228], "21": [224, 229, 228], "22": [214, 214, 209], "23": [214, 214, 209], "24": [214, 214, 209], "25": [214, 214, 209], "26": [214, 214, 209], "27": [214, 214, 209], "28": [224, 229, 228], "29": [224, 229, 228], "30": [224, 229, 228], "31": [224, 229, 228], "32": [224, 229, 228], "33": [224, 229, 228], "34": [224, 229, 228], "35": [224, 229, 228], "36": [224, 229, 228], "37": [224, 229, 228], "38": [224, 229, 228], "39": [214, 214, 209], "40": [214, 214, 209]}
 var player: AudioStreamPlayer
@@ -140,10 +141,10 @@ func _build_wall() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(SCREEN_H * 540.0 / 960.0, SCREEN_H)
 	screen.mesh = q
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.albedo_texture = vp.get_texture()
-	screen.material_override = sm
+	screen_mat = ShaderMaterial.new()
+	screen_mat.shader = load("res://screen.gdshader")
+	screen_mat.set_shader_parameter("film", vp.get_texture())
+	screen.material_override = screen_mat
 	screen.position = Vector3(0, SCREEN_Y, -SCREEN_D)
 	add_child(screen)
 
@@ -262,6 +263,7 @@ func choose(i: int, force := false) -> void:
 	var c: Array = PAPER[str(smells[cur][0])]
 	var paper := Color8(c[0], c[1], c[2])
 	wall_mat.albedo_color = paper
+	screen_mat.set_shader_parameter("paper", paper)
 	env_res.background_color = paper.darkened(0.15)
 	video.stream = load("res://films/%02d.ogv" % smells[cur][0])
 	video.play()
