@@ -13,6 +13,9 @@ const RAD := 1.5                  # 1.5 m away
 const WALL_H := 3.8               # 3.8 m tall
 const SEGS := 96
 const MIX_LEN := 24.6             # seconds per smell composition
+const SCREEN_H := 2.2             # film screen height (m)
+const SCREEN_Y := 1.45            # centre height
+const SCREEN_D := 1.4             # distance in front of the visitor
 
 var smells: Array = Smells.LIST
 var cur := 0
@@ -24,8 +27,10 @@ var still := 0.0
 var started := false
 var vol := 0.0
 
-var wall_mat: ShaderMaterial
-var tex_cache := {}
+var wall_mat: StandardMaterial3D
+var video: VideoStreamPlayer
+var env_res: Environment
+const PAPER := {"1": [238, 234, 226], "2": [214, 214, 209], "3": [214, 214, 209], "4": [214, 214, 209], "5": [214, 214, 209], "6": [214, 214, 209], "7": [214, 214, 209], "8": [238, 234, 226], "9": [214, 214, 209], "10": [214, 214, 209], "11": [214, 214, 209], "12": [214, 214, 209], "13": [239, 233, 224], "14": [214, 214, 209], "15": [214, 214, 209], "16": [214, 214, 209], "17": [224, 229, 228], "18": [224, 229, 228], "19": [239, 233, 224], "20": [224, 229, 228], "21": [224, 229, 228], "22": [214, 214, 209], "23": [214, 214, 209], "24": [214, 214, 209], "25": [214, 214, 209], "26": [214, 214, 209], "27": [214, 214, 209], "28": [224, 229, 228], "29": [224, 229, 228], "30": [224, 229, 228], "31": [224, 229, 228], "32": [224, 229, 228], "33": [224, 229, 228], "34": [224, 229, 228], "35": [224, 229, 228], "36": [224, 229, 228], "37": [224, 229, 228], "38": [224, 229, 228], "39": [214, 214, 209], "40": [214, 214, 209]}
 var player: AudioStreamPlayer
 var left: XRController3D
 var right: XRController3D
@@ -53,6 +58,7 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.2, 0.2, 0.21)
 	env.environment = e
+	env_res = e
 	add_child(env)
 
 	var origin := XROrigin3D.new()
@@ -90,7 +96,6 @@ func _ready() -> void:
 
 	player = AudioStreamPlayer.new()
 	add_child(player)
-	player.finished.connect(_on_finished)
 
 	choose(0, true)
 
@@ -99,37 +104,48 @@ func _recentre() -> void:
 	XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, true)
 
 
-# ---------- the wall: the print fills the view, the film sits on top
+# ---------- the room: a curved wall in the film's paper colour, the film on a tall screen in front
 func _build_wall() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in SEGS:
-		var u0 := float(i) / SEGS
-		var u1 := float(i + 1) / SEGS
-		var a0 := -ARC / 2.0 + ARC * u0
-		var a1 := -ARC / 2.0 + ARC * u1
-		# left edge of the view is u = 0; wall centred straight ahead (-Z)
+		var a0 := -ARC / 2.0 + ARC * float(i) / SEGS
+		var a1 := -ARC / 2.0 + ARC * float(i + 1) / SEGS
 		var p0 := Vector3(sin(a0) * RAD, 0, -cos(a0) * RAD)
 		var p1 := Vector3(sin(a1) * RAD, 0, -cos(a1) * RAD)
 		var up := Vector3(0, WALL_H, 0)
-		var quad := [[p0, Vector2(u0, 1)], [p1, Vector2(u1, 1)], [p1 + up, Vector2(u1, 0)],
-				[p0, Vector2(u0, 1)], [p1 + up, Vector2(u1, 0)], [p0 + up, Vector2(u0, 0)]]
-		for q in quad:
-			st.set_uv(q[1])
-			st.add_vertex(q[0])
+		for v in [p0, p1, p1 + up, p0, p1 + up, p0 + up]:
+			st.add_vertex(v)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	wall_mat = ShaderMaterial.new()
-	wall_mat.shader = load("res://wall.gdshader")
+	wall_mat = StandardMaterial3D.new()
+	wall_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wall_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = wall_mat
 	add_child(mi)
 
+	# the film plays inside an off-screen viewport and is shown on a 9:16 screen
+	var vp := SubViewport.new()
+	vp.size = Vector2i(540, 960)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.transparent_bg = false
+	add_child(vp)
+	video = VideoStreamPlayer.new()
+	video.size = Vector2(540, 960)
+	video.expand = true
+	vp.add_child(video)
+	video.finished.connect(_on_finished)
 
-func wall_tex(i: int) -> Texture2D:
-	var n: int = smells[i][0]
-	if not tex_cache.has(n):
-		tex_cache[n] = load("res://walls/%02d.png" % n)
-	return tex_cache[n]
+	var screen := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(SCREEN_H * 540.0 / 960.0, SCREEN_H)
+	screen.mesh = q
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.albedo_texture = vp.get_texture()
+	screen.material_override = sm
+	screen.position = Vector3(0, SCREEN_Y, -SCREEN_D)
+	add_child(screen)
 
 
 # ---------- small helpers for flat UI in 3D
@@ -213,16 +229,17 @@ func _draw_list() -> void:
 
 # ---------- ornament under the view: now playing
 func _build_ornament() -> void:
+	# now playing: a small window on the right, mirroring the list on the left
 	var o := Node3D.new()
 	add_child(o)
-	o.position = Vector3(0.0, 0.85, -0.9)
-	o.look_at(Vector3(0, 1.5, 0), Vector3.UP, true)
-	ui_nodes.append(_panel(o, Vector2(0.9, 0.16), Vector3.ZERO, Color(0.33, 0.33, 0.36, 0.75)))
-	orn_meta = _label(o, "", 30, Vector3(-0.4, 0.035, 0.002), Color(1, 1, 1, 0.6))
-	orn_name = _label(o, "", 56, Vector3(-0.4, -0.015, 0.002))
-	orn_hint = _label(o, "", 32, Vector3(0.06, 0.03, 0.002), Color(1, 1, 1, 0.75))
-	ui_nodes.append(_panel(o, Vector2(0.32, 0.008), Vector3(0.22, -0.025, 0.001), Color(1, 1, 1, 0.18), 1))
-	orn_bar = _panel(o, Vector2(0.32, 0.008), Vector3(0.22, -0.025, 0.0015), Color(1, 1, 1, 0.95), 2)
+	o.position = Vector3(0.78, 1.1, -0.62)
+	o.look_at(Vector3(0, 1.1, 0), Vector3.UP, true)
+	ui_nodes.append(_panel(o, Vector2(0.5, 0.24), Vector3.ZERO, Color(0.33, 0.33, 0.36, 0.75)))
+	orn_meta = _label(o, "", 28, Vector3(-0.22, 0.075, 0.002), Color(1, 1, 1, 0.6))
+	orn_name = _label(o, "", 56, Vector3(-0.22, 0.03, 0.002))
+	orn_hint = _label(o, "", 30, Vector3(-0.22, -0.03, 0.002), Color(1, 1, 1, 0.75))
+	ui_nodes.append(_panel(o, Vector2(0.44, 0.008), Vector3(0, -0.075, 0.001), Color(1, 1, 1, 0.18), 1))
+	orn_bar = _panel(o, Vector2(0.44, 0.008), Vector3(0, -0.075, 0.0015), Color(1, 1, 1, 0.95), 2)
 	ui_nodes += [orn_meta, orn_name, orn_hint, orn_bar]
 
 
@@ -233,7 +250,7 @@ func _draw_orn(progress: float, moving: bool) -> void:
 	orn_hint.text = "Playing while you push" if moving else "<   Push the film   >"
 	var p: float = clamp(progress, 0.02, 1.0)
 	orn_bar.scale.x = p
-	orn_bar.position.x = 0.22 - 0.16 * (1.0 - p)
+	orn_bar.position.x = -0.22 * (1.0 - p)
 
 
 # ---------- choosing a smell
@@ -242,17 +259,18 @@ func choose(i: int, force := false) -> void:
 	if i == cur and not force:
 		return
 	cur = i
-	wall_mat.set_shader_parameter("print_tex", wall_tex(cur))
+	var c: Array = PAPER[str(smells[cur][0])]
+	var paper := Color8(c[0], c[1], c[2])
+	wall_mat.albedo_color = paper
+	env_res.background_color = paper.darkened(0.15)
+	video.stream = load("res://films/%02d.ogv" % smells[cur][0])
+	video.play()
+	video.paused = true   # show the first frame, wait for a push
 	player.stop()
 	player.stream = load("res://sounds/%02d.ogg" % smells[cur][0])
 	started = false
 	_draw_list()
 	_draw_orn(0.0, false)
-	# warm up the neighbours so flipping stays smooth
-	for d in [-1, 1]:
-		var j: int = cur + d
-		if j >= 0 and j < smells.size():
-			wall_tex(j)
 
 
 func first_of(cat: String) -> int:
@@ -264,6 +282,9 @@ func first_of(cat: String) -> int:
 
 func _on_finished() -> void:
 	started = false
+	player.stop()
+	video.play()
+	video.paused = true
 
 
 func pulse(c: XRController3D, amp: float, secs: float) -> void:
@@ -328,8 +349,7 @@ func _process(delta: float) -> void:
 
 	vel = vel * 0.8 + ((pos - prev_pos) / max(dt, 0.001)) * 0.2
 	prev_pos = pos
-	wall_mat.set_shader_parameter("pos", pos)
-
+	
 	var slot := posmod(int(floor(-pos)), 4)
 	if slot != last_slot:
 		if last_slot >= 0:
@@ -343,19 +363,24 @@ func _process(delta: float) -> void:
 			started = true
 			player.stream_paused = false
 			player.play(0.0)
-		elif player.stream_paused:
+			video.stop()
+			video.play()
+			video.paused = false
+		elif player.stream_paused or video.paused:
 			player.stream_paused = false
+			video.paused = false
 	else:
 		still += dt
-		if still > 0.25 and player.playing and not player.stream_paused:
+		if still > 0.25 and started and not video.paused:
 			player.stream_paused = true
+			video.paused = true
 	var target: float = min(1.0, abs(vel) / 8.0)
 	vol += (target - vol) * (1.0 - exp(-dt / 0.08))
 	player.volume_db = linear_to_db(max(vol * 0.95, 0.0001))
 
 	var prog := 0.0
 	if started:
-		prog = clamp(player.get_playback_position() / MIX_LEN, 0.0, 1.0)
+		prog = clamp(video.stream_position / 24.5, 0.0, 1.0)
 	_draw_orn(prog, moving)
 
 	# the windows fade back while the film moves
