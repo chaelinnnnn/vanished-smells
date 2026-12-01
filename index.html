@@ -8,14 +8,14 @@
 :root{--paper:rgb(238,234,226);--ink:#121212}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--paper);transition:background .6s;font-family:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
-#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
+#stage{position:fixed;inset:0;overflow:hidden;cursor:grab;touch-action:none}
 #stage.drag{cursor:grabbing}
-#frame{position:relative;height:100vh;height:100dvh;aspect-ratio:9/16;max-width:100vw}
+#frame{position:absolute;left:50%;top:calc(-0.065*100dvh/0.855);height:calc(100dvh/0.855);aspect-ratio:9/16;transform:translateX(-50%)}
 #frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cover{position:absolute;background:var(--paper);transition:background .6s}
 .fade{position:absolute;pointer-events:none;transition:background .6s}
-#fl{left:-1px;top:0;bottom:0;width:13%;background:linear-gradient(to right,var(--paper),transparent)}
-#fr{right:-1px;top:0;bottom:0;width:13%;background:linear-gradient(to left,var(--paper),transparent)}
+#fl{left:-1px;top:0;bottom:0;width:9%;background:linear-gradient(to right,var(--paper),transparent)}
+#fr{right:-1px;top:0;bottom:0;width:9%;background:linear-gradient(to left,var(--paper),transparent)}
 #ft{left:0;right:0;top:-1px;height:5%;background:linear-gradient(to bottom,var(--paper),transparent)}
 #fb{left:0;right:0;bottom:-1px;height:5%;background:linear-gradient(to top,var(--paper),transparent)}
 #c1{left:0;top:0;width:62%;height:5.6%}
@@ -45,6 +45,10 @@ html,body{height:100%;overflow:hidden;background:var(--paper);transition:backgro
 #nav button{flex:1;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;padding:8px 0;cursor:pointer}
 #hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:12.5px;color:rgba(18,18,18,.55);letter-spacing:.02em;white-space:nowrap;transition:opacity .35s}
 body.moving .glass,body.moving #hint{opacity:.22}
+body.idle .glass,body.idle #hint{opacity:0;pointer-events:none}
+body.idle #stage{cursor:none}
+#fs{position:fixed;right:20px;bottom:18px;border:0;border-radius:999px;background:rgba(84,84,92,.72);color:#fff;font:inherit;font-size:13px;padding:9px 16px;cursor:pointer;transition:opacity .35s;z-index:5}
+body.idle #fs{opacity:0}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--paper);z-index:9;cursor:pointer;text-align:center;padding:24px}
 #start .t{font-size:40px;font-weight:300;letter-spacing:-.02em}
 #start .s{font-size:15px;opacity:.6;max-width:420px;line-height:1.5}
@@ -71,7 +75,8 @@ body.moving .glass,body.moving #hint{opacity:.22}
 <div class="glass" id="list"><h1>Records</h1><div class="sub">40 vanished smells · 2326</div><div id="cats"></div><div id="rows"></div></div>
 <div class="glass" id="now"><div class="m" id="nm"></div><div class="n" id="nn"></div><div class="h" id="nh"></div><div id="bar"><i id="bi"></i></div>
  <div id="nav"><button id="prev">↑ Previous</button><button id="next">Next ↓</button></div></div>
-<div id="hint">Drag the film left or right · or hold ← → · ↑ ↓ to choose</div>
+<button id="fs">⤢ Full screen</button>
+<div id="hint">Drag the film left or right · or hold ← → · ↑ ↓ to choose · F full screen</div>
 <div id="start"><div class="t">Dreamt Air Records</div><div class="s">The Index of Vanished Smells. Push the film and a smell plays; stop, and it rests on one moment.</div><div class="b">Enter</div></div>
 <script>
 const LIST=[[1, "Coffee", "THERMAL", "Food"], [2, "Cacao", "STILL", "Food"], [3, "Vanilla", "BASE", "Food"], [4, "Maple Syrup", "STILL", "Food"], [5, "Banana", "STILL", "Food"], [6, "Orange", "STILL", "Food"], [7, "Olive Oil", "STILL", "Food"], [8, "Aromatic Rice", "THERMAL", "Food"], [9, "Black Truffle", "STILL", "Food"], [10, "Kashmiri Saffron", "STILL", "Food"], [11, "Avocado", "STILL", "Food"], [12, "Hops", "STILL", "Food"], [13, "Kenyan Tea", "THERMAL", "Food"], [14, "Honey", "BASE", "Food"], [15, "California Almond", "STILL", "Food"], [16, "Oyster", "STILL", "Food"], [17, "Ghost Orchid", "WIND", "Flowers & Plants"], [18, "Alula", "WIND", "Flowers & Plants"], [19, "Titan Arum", "THERMAL", "Flowers & Plants"], [20, "Lavender", "WIND", "Flowers & Plants"], [21, "Damask Rose", "WIND", "Flowers & Plants"], [22, "Indian Sandalwood", "BASE", "Flowers & Plants"], [23, "Agarwood", "BASE", "Flowers & Plants"], [24, "Frankincense", "STILL", "Flowers & Plants"], [25, "Rosewood Oil", "STILL", "Flowers & Plants"], [26, "Atlas Cedar", "BASE", "Flowers & Plants"], [27, "Lebanon Cedar", "BASE", "Flowers & Plants"], [28, "Alpine Meadow Flowers", "WIND", "Flowers & Plants"], [29, "Giant Sequoia Grove", "WIND", "Flowers & Plants"], [30, "Argan Forest", "WIND", "Flowers & Plants"], [31, "North American Boreal Forest", "WIND", "Places"], [32, "Tasmanian Giant Kelp Forest", "WIND", "Places"], [33, "Peatland", "WIND", "Places"], [34, "Mangrove Swamp", "WIND", "Places"], [35, "Seagrass Meadow", "WIND", "Places"], [36, "Amazon Rainforest", "WIND", "Places"], [37, "Tundra", "WIND", "Places"], [38, "Australian Eucalyptus Forest", "WIND", "Places"], [39, "Natural Musk", "BASE", "Animal"], [40, "Ambergris", "BASE", "Animal"]], PAPER={"1": [238, 234, 226], "2": [214, 214, 209], "3": [214, 214, 209], "4": [214, 214, 209], "5": [214, 214, 209], "6": [214, 214, 209], "7": [214, 214, 209], "8": [238, 234, 226], "9": [214, 214, 209], "10": [214, 214, 209], "11": [214, 214, 209], "12": [214, 214, 209], "13": [239, 233, 224], "14": [214, 214, 209], "15": [214, 214, 209], "16": [214, 214, 209], "17": [224, 229, 228], "18": [224, 229, 228], "19": [239, 233, 224], "20": [224, 229, 228], "21": [224, 229, 228], "22": [214, 214, 209], "23": [214, 214, 209], "24": [214, 214, 209], "25": [214, 214, 209], "26": [214, 214, 209], "27": [214, 214, 209], "28": [224, 229, 228], "29": [224, 229, 228], "30": [224, 229, 228], "31": [224, 229, 228], "32": [224, 229, 228], "33": [224, 229, 228], "34": [224, 229, 228], "35": [224, 229, 228], "36": [224, 229, 228], "37": [224, 229, 228], "38": [224, 229, 228], "39": [214, 214, 209], "40": [214, 214, 209]}, NAMEW={"1": 0.159, "2": 0.156, "3": 0.156, "4": 0.235, "5": 0.167, "6": 0.169, "7": 0.178, "8": 0.252, "9": 0.235, "10": 0.289, "11": 0.185, "12": 0.139, "13": 0.222, "14": 0.156, "15": 0.304, "16": 0.157, "17": 0.243, "18": 0.135, "19": 0.215, "20": 0.193, "21": 0.25, "22": 0.319, "23": 0.206, "24": 0.246, "25": 0.25, "26": 0.222, "27": 0.272, "28": 0.385, "29": 0.339, "30": 0.239, "31": 0.459, "32": 0.443, "33": 0.185, "34": 0.307, "35": 0.313, "36": 0.319, "37": 0.161, "38": 0.444, "39": 0.246, "40": 0.207};
@@ -120,6 +125,14 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 $('start').onclick=()=>{$('start').remove();v.muted=false;v.play().then(()=>v.pause()).catch(()=>{})};
+
+// full screen and auto-hiding windows
+const fsBtn=$('fs');
+function toggleFS(){const d=document;if(!d.fullscreenElement&&!d.webkitFullscreenElement){(d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen).call(d.documentElement)}else{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}}
+fsBtn.onclick=toggleFS;
+addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')toggleFS()});
+let idleT=0;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),3500)}
+['mousemove','pointerdown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,wake,{passive:true}));wake();
 choose(0);requestAnimationFrame(loop);
 </script>
 </body>
