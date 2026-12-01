@@ -171,7 +171,7 @@ func _label(parent: Node3D, text: String, size: int, at: Vector3, col := Color.W
 func _build_list() -> void:
 	var win := Node3D.new()
 	add_child(win)
-	win.position = Vector3(-0.5, 1.3, -0.82)
+	win.position = Vector3(-0.66, 1.45, -0.72)
 	win.look_at(Vector3(0, 1.4, 0), Vector3.UP, true)
 	ui_nodes.append(_panel(win, Vector2(0.5, 0.7), Vector3.ZERO, Color(0.33, 0.33, 0.36, 0.72)))
 	ui_nodes.append(_label(win, "Records", 64, Vector3(-0.22, 0.30, 0.002)))
@@ -215,7 +215,7 @@ func _draw_list() -> void:
 func _build_ornament() -> void:
 	var o := Node3D.new()
 	add_child(o)
-	o.position = Vector3(0, 0.98, -0.95)
+	o.position = Vector3(0.12, 0.9, -0.95)
 	o.look_at(Vector3(0, 1.6, 0), Vector3.UP, true)
 	ui_nodes.append(_panel(o, Vector2(1.04, 0.16), Vector3.ZERO, Color(0.33, 0.33, 0.36, 0.75)))
 	orn_meta = _label(o, "", 30, Vector3(-0.46, 0.035, 0.002), Color(1, 1, 1, 0.6))
