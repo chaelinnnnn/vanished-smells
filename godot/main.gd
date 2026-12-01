@@ -171,8 +171,8 @@ func _label(parent: Node3D, text: String, size: int, at: Vector3, col := Color.W
 func _build_list() -> void:
 	var win := Node3D.new()
 	add_child(win)
-	win.position = Vector3(-0.66, 1.45, -0.72)
-	win.look_at(Vector3(0, 1.4, 0), Vector3.UP, true)
+	win.position = Vector3(-0.78, 1.25, -0.62)
+	win.look_at(Vector3(0, 1.25, 0), Vector3.UP, true)
 	ui_nodes.append(_panel(win, Vector2(0.5, 0.7), Vector3.ZERO, Color(0.33, 0.33, 0.36, 0.72)))
 	ui_nodes.append(_label(win, "Records", 64, Vector3(-0.22, 0.30, 0.002)))
 	ui_nodes.append(_label(win, "40 vanished smells · 2326", 32, Vector3(-0.22, 0.265, 0.002), Color(1, 1, 1, 0.6)))
@@ -215,14 +215,14 @@ func _draw_list() -> void:
 func _build_ornament() -> void:
 	var o := Node3D.new()
 	add_child(o)
-	o.position = Vector3(0.12, 0.9, -0.95)
-	o.look_at(Vector3(0, 1.6, 0), Vector3.UP, true)
-	ui_nodes.append(_panel(o, Vector2(1.04, 0.16), Vector3.ZERO, Color(0.33, 0.33, 0.36, 0.75)))
-	orn_meta = _label(o, "", 30, Vector3(-0.46, 0.035, 0.002), Color(1, 1, 1, 0.6))
-	orn_name = _label(o, "", 56, Vector3(-0.46, -0.015, 0.002))
-	orn_hint = _label(o, "", 32, Vector3(0.1, 0.03, 0.002), Color(1, 1, 1, 0.75))
-	ui_nodes.append(_panel(o, Vector2(0.36, 0.008), Vector3(0.28, -0.025, 0.001), Color(1, 1, 1, 0.18), 1))
-	orn_bar = _panel(o, Vector2(0.36, 0.008), Vector3(0.28, -0.025, 0.0015), Color(1, 1, 1, 0.95), 2)
+	o.position = Vector3(0.0, 0.85, -0.9)
+	o.look_at(Vector3(0, 1.5, 0), Vector3.UP, true)
+	ui_nodes.append(_panel(o, Vector2(0.9, 0.16), Vector3.ZERO, Color(0.33, 0.33, 0.36, 0.75)))
+	orn_meta = _label(o, "", 30, Vector3(-0.4, 0.035, 0.002), Color(1, 1, 1, 0.6))
+	orn_name = _label(o, "", 56, Vector3(-0.4, -0.015, 0.002))
+	orn_hint = _label(o, "", 32, Vector3(0.06, 0.03, 0.002), Color(1, 1, 1, 0.75))
+	ui_nodes.append(_panel(o, Vector2(0.32, 0.008), Vector3(0.22, -0.025, 0.001), Color(1, 1, 1, 0.18), 1))
+	orn_bar = _panel(o, Vector2(0.32, 0.008), Vector3(0.22, -0.025, 0.0015), Color(1, 1, 1, 0.95), 2)
 	ui_nodes += [orn_meta, orn_name, orn_hint, orn_bar]
 
 
@@ -233,7 +233,7 @@ func _draw_orn(progress: float, moving: bool) -> void:
 	orn_hint.text = "Playing while you push" if moving else "<   Push the film   >"
 	var p: float = clamp(progress, 0.02, 1.0)
 	orn_bar.scale.x = p
-	orn_bar.position.x = 0.28 - 0.18 * (1.0 - p)
+	orn_bar.position.x = 0.22 - 0.16 * (1.0 - p)
 
 
 # ---------- choosing a smell
